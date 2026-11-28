@@ -631,8 +631,19 @@ function drawButterfly() {
 function drawTitle() {
   if (!TITLE.complete || !TITLE.naturalWidth) { bigText("Flappy Butterfly", H / 2 - 130, 44); return; }
   const w = 340, h = w * TITLE.naturalHeight / TITLE.naturalWidth;
-  const top = Math.max(10, H / 2 - 265) + Math.sin(clock * 0.05) * 3;
+  const top = Math.max(6, H / 2 - 290) + Math.sin(clock * 0.05) * 3;
   pen.drawImage(TITLE, (W - w) / 2, top, w, h);
+  // The artist's name, in a friendly handwriting-style letter
+  pen.save();
+  pen.font = 'bold 22px "Chalkboard SE", "Comic Sans MS", "Marker Felt", cursive';
+  pen.textAlign = "center";
+  pen.lineJoin = "round";
+  pen.lineWidth = 5;
+  pen.strokeStyle = "rgba(40, 30, 70, 0.9)";
+  pen.fillStyle = "white";
+  pen.strokeText("By Josie Levi", W / 2, top + h + 14);
+  pen.fillText("By Josie Levi", W / 2, top + h + 14);
+  pen.restore();
 }
 
 function bigText(text, y, size) {
