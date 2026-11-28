@@ -189,6 +189,9 @@ let PIXELS = 1;           // real screen dots for each game dot (more = sharper)
 // The butterfly. The computer remembers where it is and how fast it's moving.
 const bird = { x: 110, y: H / 2, speed: 0 };
 
+// Where the butterfly floats on the start screen (her title floats above it)
+function readyY() { return H / 2 + 70; }
+
 let mode = "ready";       // "ready" (waiting to start), "playing", or "over"
 let flowers = [];         // the flowers on the screen right now
 let score = 0;
@@ -281,7 +284,7 @@ screen.addEventListener("mousedown", press);
 screen.addEventListener("touchstart", e => { e.preventDefault(); press(); });
 
 function restart() {
-  bird.y = H / 2; bird.speed = 0;
+  bird.y = readyY(); bird.speed = 0;
   flowers = []; score = 0;
   pollens = []; pollenCount = 0; power = 0; crumbs = []; munchTimer = 0;
   if (sceneName !== TITLE_SCENE) changeScene(TITLE_SCENE);   // back to the sunny start screen
@@ -383,7 +386,7 @@ function update() {
   moveBackground();
 
   if (mode === "ready") {
-    bird.y = H / 2 + Math.sin(clock * 0.08) * 12;   // float gently while waiting
+    bird.y = readyY() + Math.sin(clock * 0.08) * 12;   // float gently while waiting
     return;
   }
   if (mode === "over") return;
@@ -631,7 +634,7 @@ function drawButterfly() {
 function drawTitle() {
   if (!TITLE.complete || !TITLE.naturalWidth) { bigText("Flappy Butterfly", H / 2 - 130, 44); return; }
   const w = 340, h = w * TITLE.naturalHeight / TITLE.naturalWidth;
-  const top = Math.max(6, H / 2 - 290) + Math.sin(clock * 0.05) * 3;
+  const top = Math.max(6, readyY() - 290) + Math.sin(clock * 0.05) * 3;
   pen.drawImage(TITLE, (W - w) / 2, top, w, h);
   // The artist's name, in a friendly handwriting-style letter
   pen.save();
@@ -1067,7 +1070,7 @@ function fitScreen() {
   if (spaceW < 50 || spaceH < 50) return;   // the window is hidden or tiny: keep the old size
   if (mode !== "playing") {           // don't stretch the world in the middle of a game
     H = Math.round(Math.min(900, Math.max(600, W * spaceH / spaceW)));
-    if (mode === "ready") bird.y = H / 2;
+    if (mode === "ready") bird.y = readyY();
   }
   const size = Math.min(spaceW / W, spaceH / H);          // how much to blow it up
   screen.style.width = Math.floor(W * size) + "px";
