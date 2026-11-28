@@ -1,0 +1,23 @@
+rules_version = '2';
+// Rules for the Flappy Butterfly high score board (paste these into Firebase → Firestore → Rules).
+// Anyone can READ the board and ADD a score, but nobody can change or delete one
+// (except you, in the Firebase console).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /scores/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'when'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.name.matches("[A-Za-z][A-Za-z' -]*")
+        && request.resource.data.score is int
+        && request.resource.data.score > 0
+        && request.resource.data.score <= 9999
+        && request.resource.data.when is timestamp
+        && request.resource.data.when > request.time - duration.value(10, 'm')
+        && request.resource.data.when < request.time + duration.value(10, 'm');
+      allow update, delete: if false;
+    }
+  }
+}

@@ -15,59 +15,62 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; overscroll-behavior: none; }
   body { display: flex; align-items: center; justify-content: center; font-family: sans-serif; color: white;
          touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  body.docked { padding-right: 330px; box-sizing: border-box; }
   #stage { position: relative; }
   canvas { display: block; background: #7ec8f0; touch-action: none; }
-  #gear { position: absolute; top: 10px; right: 10px; width: 46px; height: 46px; border-radius: 50%;
+  #mute { position: absolute; top: 10px; right: 10px; width: 46px; height: 46px; border-radius: 50%;
           border: 3px solid black; background: rgba(255, 255, 255, 0.85); font-size: 24px; line-height: 1;
           padding: 0; cursor: pointer; }
-  #settings { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 330px; box-sizing: border-box;
-              overflow-y: auto; -webkit-overflow-scrolling: touch; background: #2a2a2a; padding: 16px 20px; }
-  #settings.open { display: block; }
-  @media (max-width: 759px) { #settings { width: 100%; background: rgba(30, 30, 30, 0.96); } }
-  #settings-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  #settings h2 { margin: 0; font-size: 22px; }
-  #close { font-size: 18px; padding: 6px 14px; border-radius: 20px; border: none; background: #ffd84d;
-           color: #222; font-weight: bold; cursor: pointer; }
-  .knob { margin-bottom: 14px; }
-  .knob label { display: flex; justify-content: space-between; font-size: 16px; }
-  .knob .val { color: #ffd84d; font-weight: bold; }
-  .knob input { width: 100%; accent-color: #ffd84d; }
-  .knob .hint { font-size: 13px; color: #aaa; }
-  #reset { width: 100%; padding: 8px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; }
+  /* The box for typing your name when you get a top-4 score */
+  #nameBox { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+             width: min(86%, 320px); box-sizing: border-box; padding: 18px 18px 14px; border-radius: 18px;
+             border: 4px solid black; background: #fff8dc; color: #222; text-align: center;
+             -webkit-user-select: text; user-select: text; }
+  #nameBox.open { display: block; }
+  #nameBox h2 { margin: 0 0 4px; font-size: 26px; }
+  #nameBox p { margin: 0 0 12px; font-size: 18px; }
+  #nameInput { width: 100%; box-sizing: border-box; font-size: 24px; padding: 8px 10px; border-radius: 10px;
+               border: 3px solid #333; text-align: center; font-weight: bold; }
+  #nameBox .row { display: flex; gap: 10px; margin-top: 12px; }
+  #nameBox button { flex: 1; font-size: 20px; padding: 10px; border-radius: 12px; border: 3px solid black;
+                    font-weight: bold; cursor: pointer; }
+  #saveName { background: #ffd84d; color: #222; }
+  #skipName { background: #ddd; color: #444; flex: 0.6 !important; }
+  #nameMsg { min-height: 20px; margin-top: 8px; font-size: 15px; color: #b02a2a; }
 </style>
 </head>
 <body>
 
 <div id="stage">
   <canvas id="screen" width="400" height="600"></canvas>
-  <button id="gear" aria-label="Settings">⚙️</button>
-</div>
-
-<!-- The settings panel: sliders that change the knobs while you play -->
-<div id="settings">
-  <div id="settings-top"><h2>⚙️ Settings</h2><button id="close">Done</button></div>
-  <div id="knobs"></div>
-  <button id="reset">↩️ Back to normal</button>
+  <button id="mute" aria-label="Sound on or off">🔊</button>
+  <form id="nameBox" autocomplete="off">
+    <h2>🏆 Top score!</h2>
+    <p id="nameScore"></p>
+    <input id="nameInput" maxlength="10" placeholder="Your name" autocapitalize="words" spellcheck="false">
+    <div class="row"><button type="submit" id="saveName">Save</button><button type="button" id="skipName">Skip</button></div>
+    <div id="nameMsg"></div>
+  </form>
 </div>
 
 <script>
 // ============================================================
 //  KNOBS TO PLAY WITH!
 //  Change a number, save, and refresh the page to see what happens.
+//  These are LOCKED for players (no settings screen), so everyone plays
+//  the same game and the high score board is fair.
 // ============================================================
 
 let GRAVITY        = 0.4;  // how hard the butterfly gets pulled down
 let FLAP_POWER     = -7;   // how high one flap pushes you (negative = UP)
 let BIRD_SIZE      = 70;   // how big the butterfly is
-let WING_FLAP      = 0.75; // how far the wings fold on each flap (0 to 1)
+let WING_FLAP      = 0.65; // how far the wings fold on each flap (0 to 1)
 
 let FLOWER_SIZE    = 120;  // how wide the flowers are
-let GAP            = 200;  // space between the top and bottom flowers (smaller = harder!)
-let FLOWER_SPEED   = 2.5;  // how fast the flowers slide by
-let FLOWER_SPACING = 240;  // distance from one pair of flowers to the next
+let GAP            = 230;  // space between the top and bottom flowers (smaller = harder!)
+let FLOWER_SPEED   = 3;    // how fast the flowers slide by
+let FLOWER_SPACING = 280;  // distance from one pair of flowers to the next
 let WATER_SPEED    = 1.5;  // how fast the watering can pours
-let CLOUD_SPEED    = 1;    // how fast the clouds drift (2 = twice as fast)
+let CLOUD_SPEED    = 3;    // how fast the clouds drift (2 = twice as fast)
 let POWER_SECONDS  = 10;   // how long the butterfly is invincible after 10 pollen
 
 // ============================================================
@@ -217,7 +220,9 @@ const SOUNDS = {
   crash: ["crash-ouch.wav", "crash-ohno.wav"],  // bumping into something
 };
 const SOUND_LOUDNESS = { flap: 0.45, eat: 0.9, crash: 1 };   // flaps happen a lot, so they're quieter
-let VOLUME = 0.8;
+const VOLUME = 0.8;
+let muted = false;
+try { muted = localStorage.getItem("flappy-muted") === "yes"; } catch (e) {}
 let audio = null;
 const recordings = {};
 try {
@@ -252,7 +257,7 @@ for (const kind of ["touchend", "pointerup", "click", "keydown"]) {
 }
 
 function playSound(kind) {
-  if (!audio || VOLUME <= 0) return;
+  if (!audio || muted) return;
   const list = SOUNDS[kind];
   const file = list[Math.floor(Math.random() * list.length)];   // pick one at random
   if (!recordings[file]) return;
@@ -271,7 +276,7 @@ function press() {
   if (audio && audio.state !== "running") audio.resume();   // browsers only allow sound after you press something
   if (mode === "ready") { mode = "playing"; changeScene(TIME_OF_DAY[0]); }   // the game starts at sunrise
   if (mode === "over") {
-    if (clock - overTime < 40) return;   // tiny pause so you don't restart by accident
+    if (typingName || clock - overTime < 40) return;   // tiny pause so you don't restart by accident
     restart();
     return;
   }
@@ -279,7 +284,10 @@ function press() {
   wingTimer = 12;   // one wing flap lasts 12 pictures (1/5 of a second!)
   playSound("flap");
 }
-document.addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); press(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;     // typing a name, not flying
+  if (e.code === "Space") { e.preventDefault(); press(); }
+});
 screen.addEventListener("mousedown", press);
 screen.addEventListener("touchstart", e => { e.preventDefault(); press(); });
 
@@ -476,7 +484,181 @@ function update() {
     mode = "over";
     overTime = clock;
     if (score > best) { best = score; try { localStorage.setItem("flappy-best", best); } catch (e) {} }
+    boardUntil = 0;
+    gameOverBoard(score);
   }
+}
+
+// ============================================================
+//  STEP 13: The high score board! The top 4 scores, shared by
+//  everyone who plays, anywhere. They're saved in an online database
+//  (Firebase). Until that's set up, each device keeps its own board.
+// ============================================================
+const FIREBASE = null;   // filled in once the Firebase project exists: { projectId: "...", apiKey: "..." }
+const BOARD_SIZE = 4;
+const BOARD_SECONDS = 5;          // how long the board shows after a game
+let board = null;                 // the top scores: [{ name, score, when }], or null if we can't reach it
+let boardUntil = 0;               // show the board until the clock reaches this
+let boardNew = null;              // the score that was just added (it glows on the board)
+let typingName = false;           // true while the name box is open
+
+function sortBoard(list) {
+  return list.sort((a, b) => b.score - a.score || a.when - b.when).slice(0, BOARD_SIZE);   // ties: first one wins
+}
+
+// Talk to the online database (Firestore's web address), giving up after 8 seconds
+function firestore(path, body) {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), 8000);
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${path}?key=${FIREBASE.apiKey}`;
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(body), signal: ctrl.signal })
+    .then(r => { if (!r.ok) throw new Error("score board said " + r.status); return r.json(); });
+}
+
+async function loadBoard() {
+  try {
+    if (!FIREBASE) {
+      board = sortBoard(JSON.parse(localStorage.getItem("flappy-board") || "[]"));
+    } else {
+      const rows = await firestore(":runQuery", { structuredQuery: {
+        from: [{ collectionId: "scores" }],
+        orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }],
+        limit: BOARD_SIZE * 2 } });
+      board = sortBoard(rows.filter(row => row.document).map(row => {
+        const f = row.document.fields;
+        return { name: f.name.stringValue, score: Number(f.score.integerValue), when: Date.parse(f.when.timestampValue) };
+      }));
+    }
+  } catch (e) { console.warn("Couldn't load the score board:", e); board = null; }
+  return board;
+}
+
+async function addToBoard(name, points) {
+  const entry = { name, score: points, when: Date.now() };
+  if (!FIREBASE) {
+    const list = JSON.parse(localStorage.getItem("flappy-board") || "[]");
+    list.push(entry);
+    localStorage.setItem("flappy-board", JSON.stringify(sortBoard(list)));
+  } else {
+    await firestore("/scores", { fields: {
+      name: { stringValue: name },
+      score: { integerValue: String(points) },
+      when: { timestampValue: new Date(entry.when).toISOString() } } });
+  }
+  boardNew = entry;
+  await loadBoard();
+}
+
+function madeTheBoard(points) {
+  return board && points > 0 && (board.length < BOARD_SIZE || points > board[BOARD_SIZE - 1].score);
+}
+
+// Called when the butterfly crashes: check the board, then ask for a name or just show it
+async function gameOverBoard(points) {
+  boardNew = null;
+  await loadBoard();
+  if (mode !== "over") return;                  // they already started a new game
+  if (madeTheBoard(points)) openNameBox(points);
+  else boardUntil = clock + BOARD_SECONDS * 60;
+}
+
+// Names: letters, spaces, - and ' only, up to 10. And nothing rude!
+// (The rude-word list is scrambled with "ROT13" so it isn't sitting here in plain sight.)
+const unscramble = w => w.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97));
+const RUDE_PARTS = ["shpx", "fuvg", "ovgpu", "phag", "chffl", "juber", "fyhg", "avtt", "ergneq", "onfgneq", "gjng", "jnaxre", "cravf", "intvan", "cbea", "anmv", "qvyqb", "obbo"].map(unscramble);   // not allowed anywhere in a name
+const RUDE_WORDS = ["nff", "frk", "snt", "qvpx", "pbpx", "gvgf", "ohgg", "cbbc", "crr", "sneg"].map(unscramble);   // not allowed as a word (so "Cassie" and "Essex" are fine)
+function cleanName(text) {
+  return text.replace(/[^A-Za-z' -]/g, "").replace(/\s+/g, " ").replace(/^[^A-Za-z]+/, "").slice(0, 10);
+}
+function rudeName(name) {
+  const lower = name.toLowerCase();
+  const squished = lower.replace(/[^a-z]/g, "");
+  const words = lower.split(/[^a-z]+/);
+  return RUDE_PARTS.some(w => squished.includes(w)) || RUDE_WORDS.some(w => words.includes(w) || squished === w);
+}
+
+const nameBox = document.getElementById("nameBox");
+const nameInput = document.getElementById("nameInput");
+const nameMsg = document.getElementById("nameMsg");
+let namePoints = 0;
+function openNameBox(points) {
+  namePoints = points;
+  typingName = true;
+  document.getElementById("nameScore").textContent = `You got ${points}! Type your name for the board:`;
+  try { nameInput.value = localStorage.getItem("flappy-name") || ""; } catch (e) { nameInput.value = ""; }
+  nameMsg.textContent = "";
+  document.getElementById("saveName").disabled = false;
+  nameBox.classList.add("open");
+  nameInput.focus();
+  nameInput.select();                           // typing replaces the last name (handy when taking turns)
+}
+nameInput.addEventListener("focus", () => nameInput.select());
+function closeNameBox() {
+  typingName = false;
+  nameBox.classList.remove("open");
+  nameInput.blur();
+  boardUntil = clock + BOARD_SECONDS * 60;
+  overTime = clock;                             // a little pause before a tap can restart
+}
+nameInput.addEventListener("input", () => {
+  const cleaned = cleanName(nameInput.value);
+  if (cleaned !== nameInput.value) nameInput.value = cleaned;
+});
+nameBox.addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = cleanName(nameInput.value).trim();
+  if (!name) { nameMsg.textContent = "Type a name first!"; return; }
+  if (rudeName(name)) { nameMsg.textContent = "Let's pick a different name."; return; }
+  document.getElementById("saveName").disabled = true;
+  nameMsg.textContent = "Saving…";
+  try {
+    await addToBoard(name, namePoints);
+    try { localStorage.setItem("flappy-name", name); } catch (e2) {}
+    closeNameBox();
+  } catch (err) {
+    console.warn("Couldn't save the score:", err);
+    nameMsg.textContent = "Couldn't reach the score board. Try again?";
+    document.getElementById("saveName").disabled = false;
+  }
+});
+document.getElementById("skipName").addEventListener("click", closeNameBox);
+loadBoard();
+
+// The board itself, drawn on the game screen
+if (!pen.roundRect) pen.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };   // older iPhones
+function drawBoard() {
+  const w = 300, rowH = 38, h = 66 + BOARD_SIZE * rowH;
+  const x = (W - w) / 2, y = H / 2 - h / 2 - 10;
+  pen.save();
+  pen.fillStyle = "rgba(255, 248, 220, 0.95)";
+  pen.strokeStyle = "black";
+  pen.lineWidth = 4;
+  pen.beginPath(); pen.roundRect(x, y, w, h, 18); pen.fill(); pen.stroke();
+  pen.textAlign = "center";
+  pen.fillStyle = "#222";
+  pen.font = 'bold 28px "Chalkboard SE", "Comic Sans MS", sans-serif';
+  pen.fillText("🏆 Top Scores", W / 2, y + 42);
+  const list = board || [];
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    const row = list[i], ry = y + 60 + i * rowH;
+    const fresh = row && boardNew && row.when === boardNew.when && row.name === boardNew.name;
+    if (fresh) {                                // the new score glows
+      pen.fillStyle = `rgba(255, 200, 40, ${0.55 + 0.25 * Math.sin(clock * 0.15)})`;
+      pen.beginPath(); pen.roundRect(x + 12, ry + 2, w - 24, rowH - 4, 10); pen.fill();
+    }
+    pen.fillStyle = "#222";
+    pen.font = 'bold 22px "Chalkboard SE", "Comic Sans MS", sans-serif';
+    pen.textAlign = "left";
+    pen.fillText(`${i + 1}.  ${row ? row.name : "—"}`, x + 26, ry + 27);
+    pen.textAlign = "right";
+    if (row) pen.fillText(row.score, x + w - 26, ry + 27);
+  }
+  if (!board) {
+    pen.textAlign = "center"; pen.font = "15px sans-serif"; pen.fillStyle = "#933";
+    pen.fillText("(Couldn't reach the score board)", W / 2, y + h - 10);
+  }
+  pen.restore();
 }
 
 // ------------------------------------------------------------
@@ -975,89 +1157,28 @@ function draw() {
     bigText(score, 80, 64);
   }
   if (mode === "over") {
-    bigText("Oh no!", H / 2 - 70, 60);
-    bigText(`Score: ${score}    Best: ${best}`, H / 2 - 10, 28);
-    if (clock - overTime >= 40) bigText("Press SPACE or tap to play again", H - 130, 24);
+    if (typingName) {
+      // the name box is showing on top
+    } else if (clock < boardUntil) {
+      drawBoard();
+    } else {
+      bigText("Oh no!", H / 2 - 70, 60);
+      bigText(`Score: ${score}    Best: ${best}`, H / 2 - 10, 28);
+    }
+    if (!typingName && clock - overTime >= 40) bigText("Press SPACE or tap to play again", H - 130, 24);
   }
 }
 
-// ------------------------------------------------------------
-//  The settings screen: a slider for each knob.
-//  Moving a slider changes the number while the game is running!
-// ------------------------------------------------------------
-const KNOBS = [
-  { label: "🌍 Gravity", min: 0.1, max: 1.2, step: 0.05, get: () => GRAVITY, set: v => GRAVITY = v,
-    hint: v => v < 0.2 ? "Floaty like the Moon 🌙" : v < 0.55 ? "Normal, like Earth" : v < 0.9 ? "Heavy!" : "Jupiter! 🪐" },
-  { label: "💪 Flap strength", min: 3, max: 15, step: 0.5, get: () => -FLAP_POWER, set: v => FLAP_POWER = -v,
-    hint: v => v < 5 ? "Tiny flaps" : v < 10 ? "Normal flaps" : "SUPER flaps!" },
-  { label: "🦋 Butterfly size", min: 30, max: 150, step: 5, get: () => BIRD_SIZE, set: v => BIRD_SIZE = v,
-    hint: v => v < 50 ? "Teeny tiny" : v < 100 ? "Just right" : "GIANT butterfly!" },
-  { label: "🪽 Wing flap", min: 0, max: 1, step: 0.05, get: () => WING_FLAP, set: v => WING_FLAP = v,
-    hint: v => v < 0.2 ? "Barely moving" : v < 0.8 ? "Normal flapping" : "Wings fold all the way" },
-  { label: "🌸 Flower size", min: 60, max: 200, step: 5, get: () => FLOWER_SIZE, set: v => FLOWER_SIZE = v,
-    hint: v => v < 90 ? "Little sprouts" : v < 150 ? "Normal flowers" : "Huge flowers!" },
-  { label: "↕️ Gap size", min: 120, max: 350, step: 5, get: () => GAP, set: v => GAP = v,
-    hint: v => v < 170 ? "Really hard!" : v < 240 ? "Normal" : "Easy peasy" },
-  { label: "💨 Flower speed", min: 1, max: 7, step: 0.25, get: () => FLOWER_SPEED, set: v => FLOWER_SPEED = v,
-    hint: v => v < 2 ? "Slow and gentle" : v < 3.5 ? "Normal" : v < 5 ? "Fast!" : "SUPER FAST! 🚀" },
-  { label: "📏 Flower spacing", min: 150, max: 400, step: 10, get: () => FLOWER_SPACING, set: v => FLOWER_SPACING = v,
-    hint: v => v < 200 ? "Packed close together" : v < 300 ? "Normal" : "Lots of room" },
-  { label: "💧 Water pour speed", min: 0.25, max: 5, step: 0.25, get: () => WATER_SPEED, set: v => WATER_SPEED = v,
-    hint: v => v < 1 ? "Slow drip" : v < 2.5 ? "Normal pour" : "Gushing! 🌊" },
-  { label: "☁️ Cloud speed", min: 0, max: 10, step: 0.5, get: () => CLOUD_SPEED, set: v => CLOUD_SPEED = v,
-    hint: v => v === 0 ? "Frozen in the sky" : v < 2 ? "Lazy drifting" : v < 5 ? "Windy day 💨" : "Hurricane! 🌪️" },
-  { label: "⭐ Invincible time (seconds)", min: 3, max: 30, step: 1, get: () => POWER_SECONDS, set: v => POWER_SECONDS = v,
-    hint: v => v < 6 ? "Quick sparkle" : v < 15 ? "Normal power-up" : "SUPER long! 🦋✨" },
-  { label: "🌅 Time of day changes every", min: 2, max: 30, step: 1, get: () => TIME_CHANGE_EVERY, set: v => TIME_CHANGE_EVERY = v,
-    hint: v => `${v} flowers` + (v < 6 ? " (super speedy days!)" : v > 20 ? " (looong days)" : "") },
-  { label: "⛈️ Storm chance", min: 0, max: 1, step: 0.1, get: () => STORM_CHANCE, set: v => STORM_CHANCE = v,
-    hint: v => v === 0 ? "Only the sure-thing storms (by 50 points)" : v < 0.3 ? "Mostly sunny" : v < 0.7 ? "Sometimes stormy" : "Stormy whenever it can! ⚡" },
-  { label: "🔊 Sound volume", min: 0, max: 1, step: 0.1, get: () => VOLUME, set: v => VOLUME = v,
-    hint: v => v === 0 ? "Sound off 🔇" : v < 0.4 ? "Quiet" : v < 0.8 ? "Medium" : "LOUD! 📢" },
-];
-const NORMAL = KNOBS.map(k => k.get());   // remember the starting numbers for "Back to normal"
-
-function saveKnobs() {
-  try { localStorage.setItem("flappy-knobs", JSON.stringify(KNOBS.map(k => k.get()))); } catch (e) {}
-}
-try {   // load the settings from last time, if there are any
-  const saved = JSON.parse(localStorage.getItem("flappy-knobs"));
-  if (Array.isArray(saved)) saved.slice(0, KNOBS.length).forEach((v, i) => { if (typeof v === "number") KNOBS[i].set(v); });
-} catch (e) {}
-
-const knobsBox = document.getElementById("knobs");
-for (const k of KNOBS) {
-  const div = document.createElement("div");
-  div.className = "knob";
-  div.innerHTML = `<label><span>${k.label}</span><span class="val"></span></label>
-    <input type="range" min="${k.min}" max="${k.max}" step="${k.step}"><div class="hint"></div>`;
-  const slider = div.querySelector("input");
-  k.show = () => {
-    slider.value = k.get();
-    div.querySelector(".val").textContent = +k.get().toFixed(2);
-    div.querySelector(".hint").textContent = k.hint(k.get());
-  };
-  slider.addEventListener("input", () => { k.set(Number(slider.value)); k.show(); saveKnobs(); });
-  k.show();
-  knobsBox.appendChild(div);
-}
-document.getElementById("reset").addEventListener("click", () => {
-  KNOBS.forEach((k, i) => { k.set(NORMAL[i]); k.show(); });
-  saveKnobs();
+// The sound button in the corner: tap to turn sound off and on.
+const muteButton = document.getElementById("mute");
+function showMute() { muteButton.textContent = muted ? "🔇" : "🔊"; }
+muteButton.addEventListener("click", e => {
+  muted = !muted;
+  try { localStorage.setItem("flappy-muted", muted ? "yes" : "no"); } catch (e2) {}
+  showMute();
+  e.currentTarget.blur();
 });
-// On a big screen the settings sit beside the game, and you can keep playing.
-// On a phone they cover the game, so the game waits until you tap "Done".
-const settingsPanel = document.getElementById("settings");
-let settingsOpen = false;
-function dockedSettings() { return settingsOpen && innerWidth >= 760; }
-function gamePaused() { return settingsOpen && !dockedSettings(); }
-function showSettings(open) {
-  settingsOpen = open;
-  settingsPanel.classList.toggle("open", open);
-  fitScreen();
-}
-document.getElementById("gear").addEventListener("click", e => { showSettings(!settingsOpen); e.currentTarget.blur(); });
-document.getElementById("close").addEventListener("click", e => { showSettings(false); e.currentTarget.blur(); });
+showMute();
 
 // ------------------------------------------------------------
 //  Make the game as big as the screen allows, and extra sharp.
@@ -1065,8 +1186,7 @@ document.getElementById("close").addEventListener("click", e => { showSettings(f
 //  (or the phone turns sideways).
 // ------------------------------------------------------------
 function fitScreen() {
-  document.body.classList.toggle("docked", dockedSettings());
-  const spaceW = innerWidth - (dockedSettings() ? 330 : 0), spaceH = innerHeight;
+  const spaceW = innerWidth, spaceH = innerHeight;
   if (spaceW < 50 || spaceH < 50) return;   // the window is hidden or tiny: keep the old size
   if (mode !== "playing") {           // don't stretch the world in the middle of a game
     H = Math.round(Math.min(900, Math.max(600, W * spaceH / spaceW)));
@@ -1092,7 +1212,7 @@ function gameLoop(now) {
   requestAnimationFrame(gameLoop);   // ask for the next picture first, so one hiccup can't stop the game
   leftover += Math.min(now - lastTime, 100);
   lastTime = now;
-  while (leftover >= 1000 / 60) { if (!gamePaused()) update(); leftover -= 1000 / 60; }
+  while (leftover >= 1000 / 60) { update(); leftover -= 1000 / 60; }
   draw();
 }
 requestAnimationFrame(gameLoop);
