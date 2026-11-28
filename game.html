@@ -492,9 +492,10 @@ function update() {
 // ============================================================
 //  STEP 13: The high score board! The top 4 scores, shared by
 //  everyone who plays, anywhere. They're saved in an online database
-//  (Firebase). Until that's set up, each device keeps its own board.
+//  (Firebase). Without FIREBASE below, each device keeps its own board.
 // ============================================================
-const FIREBASE = null;   // filled in once the Firebase project exists: { projectId: "...", apiKey: "..." }
+// This key is meant to be public: the database rules (firestore.rules) are what keep the board safe.
+const FIREBASE = { projectId: "flappy-butterfly", apiKey: "AIzaSyBsPdY215ZdzvYQwZXdyzAzwEq61bm_QII" };
 const BOARD_SIZE = 4;
 const BOARD_SECONDS = 5;          // how long the board shows after a game
 let board = null;                 // the top scores: [{ name, score, when }], or null if we can't reach it
