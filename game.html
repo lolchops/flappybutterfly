@@ -35,6 +35,12 @@
                     font-weight: bold; cursor: pointer; }
   #saveName { background: #ffd84d; color: #222; }
   #skipName { background: #ddd; color: #444; flex: 0.6 !important; }
+  /* The "High Scores" button on the start screen */
+  #scoresButton { display: none; position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%);
+                  font-size: 20px; font-weight: bold; padding: 10px 22px; border-radius: 24px; border: 3px solid black;
+                  background: #ffd84d; color: #222; cursor: pointer; white-space: nowrap;
+                  font-family: "Chalkboard SE", "Comic Sans MS", sans-serif; }
+  #scoresButton.show { display: block; }
   #nameMsg { min-height: 20px; margin-top: 8px; font-size: 15px; color: #b02a2a; }
 </style>
 </head>
@@ -43,6 +49,7 @@
 <div id="stage">
   <canvas id="screen" width="400" height="600"></canvas>
   <button id="mute" aria-label="Sound on or off">🔊</button>
+  <button id="scoresButton">🏆 High Scores</button>
   <form id="nameBox" autocomplete="off">
     <h2>🏆 Top score!</h2>
     <p id="nameScore"></p>
@@ -274,6 +281,7 @@ function playSound(kind) {
 // ------------------------------------------------------------
 function press() {
   if (audio && audio.state !== "running") audio.resume();   // browsers only allow sound after you press something
+  if (mode === "ready" && viewingBoard) { showScoresOnTitle(false); return; }   // a tap closes the board
   if (mode === "ready") { mode = "playing"; changeScene(TIME_OF_DAY[0]); }   // the game starts at sunrise
   if (mode === "over") {
     if (typingName || clock - overTime < 40) return;   // tiny pause so you don't restart by accident
@@ -625,6 +633,21 @@ nameBox.addEventListener("submit", async e => {
 });
 document.getElementById("skipName").addEventListener("click", closeNameBox);
 loadBoard();
+
+// The "High Scores" button on the start screen shows the board (tap again, or anywhere, to close it)
+const scoresButton = document.getElementById("scoresButton");
+let viewingBoard = false;
+function showScoresOnTitle(open) {
+  viewingBoard = open;
+  scoresButton.textContent = open ? "✖ Close" : "🏆 High Scores";
+  if (open) { boardNew = null; loadBoard(); }   // get the newest scores
+}
+scoresButton.addEventListener("click", e => { showScoresOnTitle(!viewingBoard); e.currentTarget.blur(); });
+function showScoresButton() {
+  const want = mode === "ready";
+  if (scoresButton.classList.contains("show") !== want) scoresButton.classList.toggle("show", want);
+  if (!want && viewingBoard) showScoresOnTitle(false);
+}
 
 // The board itself, drawn on the game screen
 if (!pen.roundRect) pen.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };   // older iPhones
@@ -1151,9 +1174,14 @@ function draw() {
   drawStorm();
   drawPollenBox();
 
+  showScoresButton();
   if (mode === "ready") {
-    drawTitle();
-    bigText("Press SPACE or tap to fly!", H - 130, 24);
+    if (viewingBoard) {
+      drawBoard();
+    } else {
+      drawTitle();
+      bigText("Press SPACE or tap to fly!", H - 130, 24);
+    }
   } else {
     bigText(score, 80, 64);
   }
