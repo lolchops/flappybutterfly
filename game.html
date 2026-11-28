@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Flappy Butterfly">
 <meta name="theme-color" content="#111111">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<title>Our Flappy Game</title>
+<title>Flappy Butterfly</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; overscroll-behavior: none; }
   body { display: flex; align-items: center; justify-content: center; font-family: sans-serif; color: white;
@@ -167,6 +167,7 @@ let grassX = 0;                   // how far the grass has slid
 // STEP 7: Pollen coins! Collect 10 to fill the box, and the butterfly
 // becomes INVINCIBLE inside a glowing bubble. The box empties as time runs out.
 const POLLEN = picture("pollen.png");
+const TITLE = picture("title.png");   // her "Flappy Butterfly" letters, cut out of the paper
 const POLLEN_W = 38, POLLEN_H = 38 * 110 / 160;
 const POLLEN_NEEDED = 10;
 let pollens = [];       // pollen coins on the screen right now
@@ -625,6 +626,14 @@ function drawButterfly() {
   pen.restore();
 }
 
+// The title she drew, floating gently above the butterfly on the start screen
+function drawTitle() {
+  if (!TITLE.complete || !TITLE.naturalWidth) { bigText("Flappy Butterfly", H / 2 - 130, 44); return; }
+  const w = 340, h = w * TITLE.naturalHeight / TITLE.naturalWidth;
+  const top = Math.max(10, H / 2 - 265) + Math.sin(clock * 0.05) * 3;
+  pen.drawImage(TITLE, (W - w) / 2, top, w, h);
+}
+
 function bigText(text, y, size) {
   pen.font = `bold ${size}px sans-serif`;
   pen.textAlign = "center";
@@ -715,6 +724,7 @@ function drawOrb(front) {
 // The pollen box in the corner. It fills up one pollen at a time,
 // then drains back down while the butterfly is invincible.
 function drawPollenBox() {
+  if (mode === "ready") return;   // the start screen shows her title instead
   const x = 10, y = 10, w = 150, h = 42;
   const barX = x + 50, barY = y + 11, barW = w - 60, barH = h - 22;
   const fill = power > 0 ? power / powerMax : pollenCount / POLLEN_NEEDED;
@@ -944,7 +954,7 @@ function draw() {
   drawPollenBox();
 
   if (mode === "ready") {
-    bigText("Ready?", H / 2 - 130, 56);
+    drawTitle();
     bigText("Press SPACE or tap to fly!", H - 130, 24);
   } else {
     bigText(score, 80, 64);
