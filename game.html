@@ -74,8 +74,15 @@ let WING_FLAP      = 0.65; // how far the wings fold on each flap (0 to 1)
 
 let FLOWER_SIZE    = 120;  // how wide the flowers are
 let GAP            = 230;  // space between the top and bottom flowers (smaller = harder!)
-let FLOWER_SPEED   = 3;    // how fast the flowers slide by
-let FLOWER_SPACING = 280;  // distance from one pair of flowers to the next
+let FLOWER_SPEED   = 3;    // how fast the flowers slide by (at the start)
+let FLOWER_SPACING = 280;  // distance from one pair of flowers to the next (at the start)
+// Every 25 points the game gets a tiny bit harder: a little faster, flowers a little closer
+const LEVEL_EVERY     = 25;
+const SPEED_UP        = 0.2;   // added to the speed each level
+const SPACING_DOWN    = 10;    // taken off the spacing each level
+const FASTEST         = 5;     // never faster than this
+const CLOSEST         = 200;   // never closer than this
+const START_SPEED = FLOWER_SPEED, START_SPACING = FLOWER_SPACING;
 let WATER_SPEED    = 1.5;  // how fast the watering can pours
 let CLOUD_SPEED    = 3;    // how fast the clouds drift (2 = twice as fast)
 let POWER_SECONDS  = 10;   // how long the butterfly is invincible after 10 pollen
@@ -302,6 +309,7 @@ screen.addEventListener("touchstart", e => { e.preventDefault(); press(); });
 function restart() {
   bird.y = readyY(); bird.speed = 0;
   flowers = []; score = 0;
+  FLOWER_SPEED = START_SPEED; FLOWER_SPACING = START_SPACING;   // back to the gentle start
   pollens = []; pollenCount = 0; power = 0; crumbs = []; munchTimer = 0;
   if (sceneName !== TITLE_SCENE) changeScene(TITLE_SCENE);   // back to the sunny start screen
   sunnyDaysInARow = 0; lastDayStormy = false; stormsThisGame = 0;
@@ -412,7 +420,12 @@ function update() {
   bird.y += bird.speed;
   if (bird.y < r) { bird.y = r; bird.speed = 0; }
 
-  // 2. Slide the flowers left, and add new ones
+  // 2. Slide the flowers left, and add new ones.
+  // Every 25 points: speed up a little (smoothly, over about 2 seconds) and bring the flowers closer.
+  const level = Math.floor(score / LEVEL_EVERY);
+  const targetSpeed = Math.min(FASTEST, START_SPEED + level * SPEED_UP);
+  FLOWER_SPEED = Math.min(targetSpeed, FLOWER_SPEED + 0.002);
+  FLOWER_SPACING = Math.max(CLOSEST, START_SPACING - level * SPACING_DOWN);
   for (const f of flowers) f.x -= FLOWER_SPEED;
   flowers = flowers.filter(f => f.x > -columnWidth(f));
   const last = flowers[flowers.length - 1];
