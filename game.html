@@ -155,7 +155,8 @@ let stormsThisGame = 0;
 const TIME_OF_DAY = ["sunrise", "day", "sunset", "night"];
 let TIME_CHANGE_EVERY = 10;       // flowers to pass before the time of day changes
 const FADE_FRAMES = 180;          // a change takes 3 seconds (180 pictures)
-let sceneName = TIME_OF_DAY[0];
+const TITLE_SCENE = "day";        // the start screen shows her sunny daytime
+let sceneName = TITLE_SCENE;
 let scene = SCENES[sceneName];
 let oldScene = null;              // the scene we're fading away from
 let fade = 1;                     // 0 = just started changing, 1 = all done
@@ -265,7 +266,7 @@ function playSound(kind) {
 // ------------------------------------------------------------
 function press() {
   if (audio && audio.state !== "running") audio.resume();   // browsers only allow sound after you press something
-  if (mode === "ready") { mode = "playing"; }
+  if (mode === "ready") { mode = "playing"; changeScene(TIME_OF_DAY[0]); }   // the game starts at sunrise
   if (mode === "over") {
     if (clock - overTime < 40) return;   // tiny pause so you don't restart by accident
     restart();
@@ -283,7 +284,7 @@ function restart() {
   bird.y = H / 2; bird.speed = 0;
   flowers = []; score = 0;
   pollens = []; pollenCount = 0; power = 0; crumbs = []; munchTimer = 0;
-  if (sceneName !== TIME_OF_DAY[0]) changeScene(TIME_OF_DAY[0]);   // back to morning
+  if (sceneName !== TITLE_SCENE) changeScene(TITLE_SCENE);   // back to the sunny start screen
   sunnyDaysInARow = 0; lastDayStormy = false; stormsThisGame = 0;
   mode = "ready";
 }
